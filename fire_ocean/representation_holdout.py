@@ -171,6 +171,22 @@ def _candidate(hyp: Hypothesis, train: list[Triple],
 
 
 def _rss_bytes() -> int | None:
+    """Resident set size in bytes, or None where it cannot be read.
+
+    Windows uses psapi; POSIX uses ``resource.getrusage`` (ru_maxrss
+    is KiB on Linux, bytes on macOS).  Measurement must never break
+    the fit, so every failure path returns None.
+    """
+    import sys
+    if sys.platform != "win32":
+        try:
+            import resource
+            peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        except (ImportError, OSError, ValueError):
+            return None
+        if peak <= 0:
+            return None
+        return int(peak) if sys.platform == "darwin" else int(peak) * 1024
     try:
         import ctypes
         from ctypes import wintypes

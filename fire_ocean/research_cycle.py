@@ -75,6 +75,9 @@ def run_research_cycle(
     """
     if fault_at is not None and fault_at not in LAYERS:
         raise ValueError(f"fault_at must name a layer, got {fault_at!r}")
+    if isinstance(execute_limit, bool) or not isinstance(execute_limit, int) \
+            or execute_limit < 0:
+        raise ValueError("execute_limit must be a non-negative integer")
     _check_id(experiment_id)
     directory = Path(journal_dir)
     directory.mkdir(parents=True, exist_ok=True)
@@ -163,9 +166,12 @@ def comparable(report: dict) -> dict:
             return [walk(item) for item in value]
         return value
     kept = walk(report)
+    # A duplicate-experiment report carries no records; comparing it
+    # must not raise.
     kept["records"] = [
-        item for item in kept["records"]
-        if item["record_type"] not in {"Experiment", "ExperimentResult"}
+        item for item in kept.get("records", [])
+        if isinstance(item, dict)
+        and item.get("record_type") not in {"Experiment", "ExperimentResult"}
     ]
     return kept
 

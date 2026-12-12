@@ -160,3 +160,22 @@ def test_invalid_observation_fails_before_hypotheses(tmp_path):
     by_name = {item["name"]: item["status"] for item in report["layers"]}
     assert by_name["knowledge"] == "not_run"
     assert by_name["hypothesis"] == "not_run"
+
+
+def test_comparable_handles_duplicate_report(tmp_path):
+    _cycle(tmp_path, "cycle-dup-cmp", seed=8)
+    duplicate = _cycle(tmp_path, "cycle-dup-cmp", seed=9)
+    assert duplicate["pipeline_status"] == "duplicate"
+    assert comparable(duplicate)["records"] == []
+
+
+def test_negative_execute_limit_is_rejected(tmp_path):
+    try:
+        run_research_cycle(
+            [], [], [], seed=0, experiment_id="bad-limit",
+            dataset_id="synthetic-bad", journal_dir=tmp_path,
+            execute_limit=-1)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError("negative execute_limit was accepted")

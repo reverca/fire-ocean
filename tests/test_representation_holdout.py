@@ -106,3 +106,9 @@ def test_arc_is_a_walk_and_subject_holdout_partitions():
     train, held = holdout_by_subject(triples, set(arc[2:]))
     assert {item.subject for item in held} == {"c2", "c3"}
     assert {item.subject for item in train} == {"c0", "c1"}
+
+
+def test_rss_measurement_never_breaks_the_fit():
+    from fire_ocean.representation_holdout import _rss_bytes
+    value = _rss_bytes()
+    assert value is None or value > 0
