@@ -98,7 +98,21 @@ HEARSAY_CUES = ("によると", "と言った", "と言っていた", "と話し
                 "そうです", "そうだ", "らしい", "んだって",
                 "って言った", "って言っていた", "って言う",
                 "って聞いた", "って")
-MODALITY_CUES = ("かもしれない", "かもしれません", "だろう", "でしょう",
+# Speculation adverbs scope over the whole clause wherever
+# they appear (おそらく彼は知っている has no clause-final
+# modality marker, so final-cue inventories alone miss it).
+SPECULATION_ADVERBS = ("おそらく", "恐らく", "たぶん", "多分",
+                       "もしかすると", "もしかしたら",
+                       "ひょっとすると", "ひょっとしたら",
+                       "きっと",
+                       # Hypothetical-projection frames: the
+                       # consequent is a forecast, not an
+                       # asserted event (このままでは支配されて
+                       # しまう), even with no かも/だろう.
+                       "このままでは", "このままいくと",
+                       "この調子では")
+MODALITY_CUES = SPECULATION_ADVERBS + (
+                 "かもしれない", "かもしれません", "だろう", "でしょう",
                  "はずだ", "はずです", "と思う", "と思われる",
                  "って思う", "って思った", "可能性がある",
                  "みたいだ", "みたいです", "みたい",
@@ -108,13 +122,175 @@ MODALITY_CUES = ("かもしれない", "かもしれません", "だろう", "�
                  "しかない", "しかありません")
 WISH_CUES = ("てほしい", "て欲しい", "ほしい", "欲しい",
              "願っている", "願います", "願った", "願う")
-# Figurative (simile) markers.  A copula metaphor with no
-# marker (彼は嵐だ) is NOT detected: there is no safe surface
-# rule for it, and a metaphor dictionary would be guessing.
-# Marker-bearing similes are held uncertain, never asserted
-# literally.  Purpose ように (泳げるように練習した) is not
-# a simile marker here; only まるで / のように / みたいに.
+# Opinion / evaluative predicates.  Real prose asserts
+# evaluations in exactly the surface shape of facts (彼は
+# 幸運だった / 優れた端末だ / 相性も抜群), and a cue grammar
+# with no opinion category admits them as facts -- on the
+# livedoor prose sample (examples/haru_prose_eval.py) this
+# was the largest false-pass category.  The lexicon is whole
+# evaluative semantic fields (praise / blame / emotion /
+# stance), not tuned to individual sentences.  Basic
+# descriptive adjectives (広い / 青い / 大きい / 甘い) are
+# deliberately absent: この部屋は広い stays asserted, as in
+# the invented-case contract.  Position matters as much as
+# the lexicon -- see opinion_cues_in: only the predicate
+# zone counts, so 最高気温は35度だ and 優れた選手が優勝した
+# (evaluative word inside the subject phrase, factual main
+# predicate) stay asserted.
+OPINION_CUES = (
+    # praise / excellence
+    "すばらし", "素晴らし", "すご", "凄", "最高", "抜群",
+    "優れ", "優秀", "立派", "見事", "幸運", "感動",
+    # positive emotion / taste / appearance evaluation
+    "楽し", "面白", "おもしろ", "嬉し", "うれし",
+    "美味し", "おいし", "かわい", "可愛", "美し",
+    "綺麗", "きれい", "優し",
+    # blame / negative evaluation / emotion
+    "ひど", "酷い", "最悪", "残念", "つまらない", "悲し",
+    "寂し", "不振", "不思議", "ダメ", "駄目", "煩わし",
+    "感極ま",
+    # utility / recommendation / importance evaluation:
+    # この道具は便利だ / おすすめだ / 会議は重要だ judge the
+    # subject; the same words inside the subject phrase with
+    # a factual main predicate stay asserted via the zone
+    # restriction (重要な会議は明日開かれる / おすすめの店は
+    # 駅前だ).
+    "効率的", "便利", "おすすめ", "お薦め", "オススメ",
+    "推奨", "重要", "大切", "不可欠", "魅力的",
+    # stance nouns / verbs (opinion as the predicate itself)
+    "主観", "意見", "感想", "見解",
+    "感じます", "感じました", "気がします", "気がする",
+    "思います", "思いました",
+)
+# Ambiguous evaluation nouns: subjective only as the
+# predicate head (人気だ / 話題の映画だ / 魅力がある), not
+# inside a measured/compound subject or an event predicate.
+# 人気投票の結果は田中が1位だ and 注目度は3倍だ keep the
+# noun before the topic は, outside the predicate zone;
+# 話題となった / 注目を浴びている are events that happened,
+# so the copula/の-head patterns below deliberately do not
+# match となった / を浴びる / を集める.  Necessity and
+# obligation predicates (必要になる / べきだ) are normative
+# judgements, held like opinion; quantified necessity keeps
+# the noun in the subject phrase (必要な量は16gだ).
+# Degree-marked 使える (本当に使える) is a usability
+# judgement; bare capability (この券は明日使える) is not.
+OPINION_PATTERNS = (
+    r"人気(?:だ|です|だった|でした|である|がある|があります"
+    r"|の(?!(?:投票|ランキング|順位|結果|調査|度|[0-9０-９])))",
+    r"注目(?:だ|です|だった|でした|である|の的|度が高い"
+    r"|度も高い)",
+    r"話題(?:だ|です|だった|でした|である"
+    r"|の(?!(?:投票|ランキング|順位|結果|調査|[0-9０-９])))",
+    r"魅力(?:だ|です|だった|でした|である|がある|があります"
+    r"|にあふれ|に溢れ|満載|たっぷり)",
+    r"期待(?:できる|できそう|だ|です|だった|でした|である"
+    r"|の(?!(?:投票|ランキング|順位|結果|調査|度|[0-9０-９])))",
+    r"必要(?:だ|です|だった|でした|である|がある|があります"
+    r"|になる|になります|になって|となった|となる)",
+    r"べき(?:だ|です|だった|でした|である|ではない"
+    r"|ではありません|でない)?(?=$|、|が|けど|から|ので|よ|ね)",
+    r"(?:本当に|ほんとに|よく|かなり|とても|すごく|実に"
+    r"|意外と)使える",
+)
+# Figurative (simile) markers.  Purpose ように
+# (泳げるように練習した) is not a simile marker here; only
+# まるで / のように / みたいに.
 FIGURATIVE_CUES = ("まるで", "のように", "みたいに")
+# Markerless copula metaphor (時間は金だ) has no surface cue,
+# but it does have a semantic type mismatch: an abstract
+# subject equated with a concrete predicate (nature / object /
+# place / event / person-role noun), or a person/animate
+# subject equated with a nature/object noun.  Literal copula
+# claims keep compatible types (東京は日本の首都だ place=role,
+# 水は液体だ substance=state, 金は金属だ material=category,
+# 音楽は芸術だ abstract=abstract), so a mismatch is held
+# uncertain as metaphor_suspect, never asserted.  This is a
+# lexicon, not understanding: metaphors whose nouns fall
+# outside these classes still pass, and the classes are kept
+# broad and systematic (whole semantic fields) rather than
+# tuned to individual sentences.
+ABSTRACT_SUBJECTS = (
+    "時間", "人生", "心", "愛", "言葉", "沈黙", "希望", "夢",
+    "記憶", "運命", "自由", "平和", "孤独", "怒り", "悲しみ",
+    "喜び", "知識", "経験", "歴史", "未来", "過去", "現在",
+    "社会", "文化", "音楽", "芸術", "科学", "数学", "言語",
+    "情報", "力", "勇気", "信頼", "友情", "青春", "死", "生",
+    "命", "魂", "精神", "意識", "思考", "感情", "笑顔", "声",
+    "視線", "態度", "性格", "才能", "努力", "成功", "失敗",
+    "勝利", "敗北", "栄光", "恥", "誇り", "罪", "正義", "真実", "事実",
+    "嘘", "秘密", "約束", "関係", "距離", "教育", "政治",
+    "経済", "法律", "宗教", "哲学", "文学", "詩", "物語", "歌",
+    "恋", "憎しみ", "嫉妬", "不安", "恐怖", "安心", "幸福",
+    "不幸", "健康", "病気", "老い", "若さ", "美しさ", "優しさ",
+    "強さ", "弱さ", "賢さ", "愚かさ", "存在", "意義", "価値",
+    "理想", "現実", "幻想", "運", "偶然", "必然", "秩序",
+    "混沌", "調和", "対立", "変化", "成長", "衰退", "進歩",
+    "革命", "戦争", "争い", "協力", "競争", "支配", "義務",
+    "責任", "権利", "道徳", "倫理", "良心", "好奇心",
+    "想像力", "創造力", "判断力", "魅力", "個性", "品格",
+    "威厳", "権威", "名声", "地位", "財産", "富", "貧困",
+    "価格", "値段", "費用", "収入", "支出", "利益", "損失",
+    "雇用", "失業", "労働", "仕事", "職業", "産業", "農業",
+    "工業", "商業", "貿易",
+)
+# Concrete predicate classes: nature, object/weapon/material,
+# place/building, event/journey, person/role, animal.
+CONCRETE_PREDICATES = (
+    "海", "山", "川", "森", "空", "太陽", "月", "星", "嵐",
+    "風", "雨", "雪", "氷", "炎", "火", "光", "闇", "影", "雲",
+    "雷", "波", "島", "砂漠", "岩", "石", "花", "木", "葉",
+    "根", "種", "実", "翼", "羽", "角", "爪", "牙", "霧", "泡",
+    "霜", "露", "雹", "津波", "洪水", "地震", "火山", "洞窟",
+    "崖", "谷", "丘", "平原", "高原", "泉", "滝", "湖", "池",
+    "沼", "海岸", "浜辺", "砂浜",
+    "金", "宝", "宝物", "宝石", "武器", "凶器", "刃", "剣",
+    "盾", "矢", "槍", "鎧", "銃", "爆弾", "大砲", "鏡", "扉",
+    "鍵", "橋", "城", "塔", "船", "車", "列車", "薬", "毒",
+    "鎖", "糸", "紐", "網", "罠", "楽器", "太鼓", "笛", "鐘",
+    "絵", "写真", "手紙", "本", "地図", "灯台", "王冠",
+    "玉座", "サイコロ", "カード", "人形", "仮面", "衣装",
+    "帽子", "靴", "鞄", "財布", "時計", "眼鏡", "傘", "杖",
+    "棒", "柱", "壁", "屋根", "窓", "階段", "廊下", "部屋",
+    "家", "屋敷", "小屋", "テント", "ガラス", "陶器", "木材",
+    "金属", "プラスチック", "ゴム", "紙", "布", "革", "毛皮",
+    "骨", "肉", "血", "汗", "涙", "黄金", "銀", "銅", "鉄",
+    "鋼", "ダイヤモンド", "ルビー", "真珠", "珊瑚", "象牙",
+    "絹",
+    "学校", "病院", "劇場", "舞台", "戦場", "牢獄", "監獄",
+    "迷宮", "庭園", "市場", "工場", "図書館", "美術館",
+    "神殿", "教会", "墓場", "楽園", "地獄", "天国",
+    "旅", "戦い", "勝負", "試合", "祭り", "宴", "試験",
+    "授業", "冒険", "航海", "登山", "ゲーム", "芝居", "劇",
+    "映画", "眠り",
+    "先生", "友達", "母", "父", "王", "女王", "王子", "姫",
+    "兵士", "戦士", "魔法使い", "盗賊", "泥棒", "医者",
+    "患者", "犯人", "裁判官", "教師", "生徒", "子供",
+    "赤ちゃん", "老人", "巨人", "怪物", "天使", "悪魔", "神",
+    "仏", "探偵", "弁護士", "警察官", "消防士", "運転手",
+    "料理人", "歌手", "俳優", "作家", "詩人", "画家",
+    "音楽家", "学者", "哲学者", "預言者", "占い師", "魔女",
+    "妖精", "幽霊", "吸血鬼",
+    "鳥", "獣", "虫", "蛇", "狼", "ライオン", "虎", "竜",
+    "鳳凰",
+)
+# Person-role predicates are literal for person subjects
+# (田中さんは医師だ / 彼は学生だ) but metaphor for abstract
+# subjects (時間は先生だ).
+PERSON_ROLE_PREDICATES = (
+    "先生", "友達", "母", "父", "王", "女王", "王子", "姫",
+    "兵士", "戦士", "医者", "患者", "犯人", "裁判官", "教師",
+    "生徒", "子供", "赤ちゃん", "老人", "探偵", "弁護士",
+    "警察官", "消防士", "運転手", "料理人", "歌手", "俳優",
+    "作家", "詩人", "画家", "音楽家", "学者", "哲学者",
+)
+ANIMATE_SUBJECTS = (
+    "猫", "犬", "鳥", "魚", "馬", "牛", "豚", "羊", "山羊",
+    "鹿", "熊", "狼", "狐", "兎", "鼠", "蛇", "蛙", "蝶",
+    "蜂", "蟻", "蜘蛛", "鷹", "鷲", "鯨", "鮫", "亀", "蛸",
+    "烏", "鴨", "鶏",
+)
+PERSON_SUBJECT_SUFFIXES = ("さん", "先生", "君", "ちゃん", "様", "氏")
 # Fiction / dream framing prefixes.  Content under such a
 # frame is asserted inside the fiction, not in the real
 # world, so a plain claim under the frame is held uncertain
@@ -125,7 +301,11 @@ FICTION_FRAMINGS = ("物語の世界では", "物語の中では", "物語の中
                     "映画では", "劇中では", "劇中で",
                     "夢の中では", "夢の中で", "作中では",
                     "フィクションでは")
-CONDITION_CUES = ("場合", "たら", "れば", "なら")
+# Literal conditional cues; the godan ば-form (行けば/読めば)
+# and んだら (読んだら) are morphological patterns matched in
+# condition_cue_in, not literal substrings.
+CONDITION_CUES = ("場合", "たら", "だら", "れば", "なら",
+                  "ならば")
 IMPERATIVE_CUES = ("ください", "下さい", "なさい", "てくれ",
                    "てちょうだい", "て頂戴")
 # Negation cues, longest first so なかった wins over ない.
@@ -334,6 +514,21 @@ def hearsay_cues_in(text: str) -> list[str]:
         r"書いている|書いた|述べた)", text)
     if quote and quote.group() not in cues:
         cues.append(quote.group())
+    # Reported-content nominal predicate: 〜したという
+    # ニュースだ / 報道だ attributes the content to a report,
+    # and 〜のだということです is a reported summary.  The
+    # copula is required, so an event noun stays asserted
+    # (煙が出たという騒ぎがあった = a commotion occurred)
+    # and ということは… (that means…) does not match.
+    for pattern in (
+            r"という(?:ニュース|報道|話|噂|うわさ|情報|発表|報告)"
+            r"(?:だ|です|だった|でした|である)"
+            r"(?:よ|ね)?(?:が|けど)?$",
+            r"ということ(?:だ|です|だった|でした|である)"
+            r"(?:よ|ね)?(?:が|けど)?$"):
+        match = re.search(pattern, text)
+        if match and match.group() not in cues:
+            cues.append(match.group())
     return cues
 
 
@@ -365,10 +560,72 @@ def figurative_cues_in(text: str) -> list[str]:
     """Simile markers (まるで / のように / みたいに).
 
     Purpose ように without の/まるで (泳げるように練習した)
-    is not figurative.  Unmarked copula metaphor (彼は嵐だ)
-    has no surface cue and is a documented limitation.
+    is not figurative.
     """
     return [cue for cue in FIGURATIVE_CUES if cue in text]
+
+
+def _lexicon_head(phrase: str, words: tuple[str, ...]) -> Optional[str]:
+    """Longest lexicon word the phrase head ends with, or None.
+
+    The head is the last の-segment (彼の心 -> 心,
+    日本の首都 -> 首都); suffix matching covers modified
+    heads (大きな宝 -> 宝, 作業時間 -> 時間).
+    """
+    head = phrase.split("の")[-1]
+    hits = [w for w in words if head == w or head.endswith(w)]
+    return max(hits, key=len) if hits else None
+
+
+_COPULA_RE = re.compile(
+    r"^(.+?)[はが](.+?)(?:なのだ|なのです|である|だった|でした"
+    r"|だ|です)$")
+
+
+def metaphor_suspect_cues_in(text: str) -> list[str]:
+    """Semantic type mismatch in a copula clause, or [].
+
+    Abstract subject = concrete predicate (時間は金だ),
+    person subject = nature/object predicate (田中さんは嵐だ,
+    彼は嵐だ), animate subject = nature/object predicate
+    (猫は宝だ).  Compatible types stay literal: place=role
+    (東京は日本の首都だ), material=category (金は金属だ),
+    abstract=abstract (音楽は芸術だ), person=role
+    (田中さんは医師だ).  The returned cue is the predicate
+    head noun, a span substring.  Lexicon-bound: metaphors
+    with nouns outside the classes are not detected.
+    """
+    match = _COPULA_RE.match(text)
+    if not match:
+        return []
+    subject, predicate = match.group(1), match.group(2)
+    pred_hit = _lexicon_head(predicate, CONCRETE_PREDICATES)
+    if pred_hit is None:
+        return []
+    # An abstract predicate noun wins over a shorter concrete
+    # suffix inside it (真実は事実だ: 事実 is abstract, its
+    # final 実 is not the fruit).
+    pred_abstract = _lexicon_head(predicate, ABSTRACT_SUBJECTS)
+    if pred_abstract is not None \
+            and len(pred_abstract) >= len(pred_hit):
+        return []
+    if _lexicon_head(subject, ABSTRACT_SUBJECTS) is not None:
+        return [pred_hit]
+    subject_head = subject.split("の")[-1]
+    is_person = subject_head in PRONOUNS or subject_head.endswith(
+        PERSON_SUBJECT_SUFFIXES)
+    if is_person:
+        return [] if pred_hit in PERSON_ROLE_PREDICATES \
+            else [pred_hit]
+    if _lexicon_head(subject, ANIMATE_SUBJECTS) is not None:
+        # Animate = animal/role can be literal taxonomy or
+        # social role (犬は友達だ); nature/object cannot.
+        if pred_hit in PERSON_ROLE_PREDICATES or pred_hit in (
+                "鳥", "獣", "虫", "蛇", "狼", "ライオン", "虎",
+                "竜", "鳳凰"):
+            return []
+        return [pred_hit]
+    return []
 
 
 def fiction_framing_in(text: str) -> Optional[str]:
@@ -426,50 +683,246 @@ def wish_cues_in(text: str) -> list[str]:
     return cues
 
 
+def opinion_cues_in(text: str) -> list[str]:
+    """Opinion/evaluative cues in a clause's predicate zone.
+
+    The predicate zone is what follows the は topic when
+    there is one (彼は幸運だった).  Without a topic, a
+    copula/nominal-final clause is all predicate, relative
+    modifiers included (機能的な面で優れた端末だ / 相性も
+    抜群), while a verb-final clause's zone follows its
+    subject が, so an evaluative word inside the subject
+    phrase does not make the clause an opinion (最高気温は
+    35度だ / 優れた選手が優勝した stay asserted).  Verb-stem
+    が (仕上がっている) is not a subject particle.  Stance
+    nouns count only as predicate head or with 的 (主観的な
+    意見です), so 意見を聞いた (heard an opinion, a factual
+    event) is not held by 意見 in object position.
+    """
+    zone = text
+    ha = text.find("は")
+    if ha > 0:
+        zone = text[ha + 1:]
+    elif re.search(r"(?:である|だった|でした|です|だ)"
+                   r"(?:よ|ね)?$", text) \
+            or not _PREDICATE_END.search(text):
+        pass  # copula/nominal-final: whole clause is predicate
+    else:
+        idx = text.find("が")
+        while idx > 0:
+            after = text[idx + 1:]
+            if not after.startswith(
+                    ("って", "ている", "ってる", "った")):
+                zone = after
+                break
+            idx = text.find("が", idx + 1)
+    cues: list[str] = []
+    for cue in OPINION_CUES:
+        if cue in ("意見", "感想", "見解"):
+            if re.search(
+                    cue + r"(?:です|だ|だった|でした|である|よ|ね)?$",
+                    zone):
+                cues.append(cue)
+        elif cue == "最高":
+            # Measured superlative is a fact (気温は最高35度だ);
+            # bare 最高だ / 最高の味だ is evaluation.
+            if re.search(r"最高(?![0-9０-９])", zone):
+                cues.append(cue)
+        elif cue in zone:
+            cues.append(cue)
+    for pattern in OPINION_PATTERNS:
+        match = re.search(pattern, zone)
+        if match and match.group() not in cues:
+            cues.append(match.group())
+    return cues
+
+
 _CONDITION_AFTER_PARTICLES = "をがはとへにもで"
+
+# Words that merely contain a conditional-looking substring:
+# たらこ/たらい/みたらし (food), はたらく (働く in kana),
+# あたらしい (新しい in kana), たらたら (adverb), さよなら,
+# ならい事, ならず者.  Masked length-preservingly before the
+# morphological scan; はたらけば still matches as 〇〇〇けば.
+_CONDITION_LEXICAL = (
+    "たらこ", "たらい", "みたらし", "はたら", "あたらし",
+    "たらたら", "さよなら", "ならい事", "ならず者")
+
+# Explicit past-time anchors.  たら/だら/と with such an
+# anchor in the antecedent and a past consequent is the
+# realised temporal reading (昨日行ったら店が閉まっていた:
+# went, and found it closed), asserted as fact.  Without an
+# anchor the same surface stays conditional (扉を開けたら猫が
+# いた): cue grammar cannot separate discovery from
+# hypothetical, and held is the safe side.  Counterfactual
+# tails (のに/だろう/はず/よかった) block the exemption even
+# with an anchor (昨日行ったら会えたのに stays held).
+_PAST_TIME_ANCHORS = (
+    "一昨日", "昨日", "昨夜", "今朝", "先週", "先月", "去年",
+    "昨年", "さっき", "先ほど", "この前", "きのう", "ゆうべ",
+    "けさ", "おととい")
+_COUNTERFACTUAL_MARKERS = (
+    "のに", "だろう", "でしょう", "はず", "かもしれない",
+    "よかった", "良かった")
+
+
+def _consequent_ok(after: str) -> bool:
+    """True if ``after`` can start a conditional consequent.
+
+    A consequent cannot start with a case/topic particle or a
+    copula; that shape means the cue-looking substring is a
+    noun (たらを食べた, 手羽は美味しい, 奈良に行く, 昼はそばだ
+    is not ば-form at all).  Empty (trailing fragment 雨が
+    降れば。) and 、-initial consequents are accepted.
+    """
+    if not after or after[0] == "、":
+        return True
+    if after[0] in _CONDITION_AFTER_PARTICLES:
+        return False
+    if after.startswith(("です", "だった", "である", "でした",
+                         "まで")):
+        return False
+    if after in ("だ", "か") or after.startswith(
+            ("だ。", "だよ", "だね", "か。", "か？")):
+        return False
+    # Particle から, but not the noun からだ (体 in kana).
+    if after.startswith("から") and not after.startswith("からだ"):
+        return False
+    return True
+
+
+def _realised_temporal(text: str, cue_start: int,
+                       cue_end: int) -> bool:
+    """Anchored past たら/だら/と: temporal, not hypothetical."""
+    antecedent = re.split(r"[。！？!?\n]", text[:cue_start])[-1]
+    if not any(anchor in antecedent
+               for anchor in _PAST_TIME_ANCHORS):
+        return False
+    consequent = text[cue_end:].lstrip("、")
+    if any(marker in consequent
+           for marker in _COUNTERFACTUAL_MARKERS):
+        return False
+    tail = consequent.rstrip("。！？!?").rstrip("よね")
+    return len(tail) >= 2 and tail.endswith(("た", "だ"))
 
 
 def condition_cue_in(text: str) -> Optional[tuple[str, int]]:
     """Earliest valid (condition cue, index), or ``None``.
 
-    たら/れば/なら are conditions only after a predicate stem
-    and before a consequent: たらこ (preceded by は, a noun)
-    and さよならを (followed by を, an object) do not trigger.
+    Host morphology, not a particle blacklist.  The old rule
+    rejected a cue whose preceding kana was a particle
+    (はがをにへとでも), but that kana is often the verb stem
+    itself: 上がれば (stem 上が + れば), とれば/でれば/にれば/
+    はれば/へれば/もれば in kana, ももなら/あになら (noun
+    hosts), でたら/にたら (ichidan kana stems).  Particle +
+    れば/たら is ungrammatical, so the host only needs a stem
+    character; lexical lookalikes are masked and the
+    consequent shape is validated instead (たらを/さよならを/
+    奈良に do not trigger).
+
+    The godan ば-form is e-row + ば, not literal れば:
+    行けば/読めば/話せば/買えば/待てば/死ねば/遊べば/泳げば
+    alongside ichidan/suru/kuru れば (見れば/食べれば/すれば/
+    来れば), adjective/negative ければ (高ければ/なければ).
+    んだら (読んだら/飲んだら) is the たら-form of む/ぶ/ぬ
+    godan verbs.  ならば is the formal なら variant.
     """
-    best: Optional[tuple[str, int]] = None
-    for cue in CONDITION_CUES:
-        idx = text.find(cue)
-        while idx >= 0:
-            before = text[idx - 1] if idx > 0 else ""
-            after = text[idx + len(cue):]
-            valid = idx > 0 and before not in "はがをにへとでも、"
-            if cue == "場合":
-                valid = valid and (not after
-                                   or after[0] in "、はに")
-            elif after and after[0] in _CONDITION_AFTER_PARTICLES:
-                valid = False
-            if valid:
-                if best is None or idx < best[1]:
-                    best = (cue, idx)
-                break
-            idx = text.find(cue, idx + 1)
-    # Predicate + と、 is a conditional/habitual connective
-    # (雨が降ると、家にいる), held like たら.  Quotative and
-    # comitative と follow nouns/quotes, not a dictionary-form
-    # predicate, and do not match.  A discovery scene
-    # (扉を開けると猫がいた) is held too: cue grammar cannot
-    # separate it from the habitual reading safely.
-    match = re.search(
-        r"(?:る|う|く|ぐ|す|つ|ぬ|ぶ|む)と"
-        r"(?!(?:言|思|聞|話|書|決め|約束|のこと|いい|き|時|"
-        r"ころ|も|は|して|いう|言う))", text)
-    if match and text[:match.end()].endswith("によると"):
-        match = None
-    if match:
-        idx = text.find("と", match.start())
-        if best is None or idx < best[1]:
-            best = ("と", idx)
-    return best
+    masked = text
+    for word in _CONDITION_LEXICAL:
+        masked = masked.replace(word, "〇" * len(word))
+    # (index, cue, end, temporal_exemptible)
+    candidates: list[tuple[int, str, int, bool]] = []
+
+    def add(idx: int, cue: str, exemptible: bool) -> None:
+        candidates.append((idx, cue, idx + len(cue), exemptible))
+
+    # 場合: noun/verb host, は/に/、 consequent marker.
+    idx = masked.find("場合")
+    while idx >= 0:
+        before = masked[idx - 1] if idx > 0 else ""
+        after = masked[idx + 2:]
+        if idx > 0 and before not in "はがをにへとでも、" \
+                and (not after or after[0] in "、はに"):
+            add(idx, "場合", False)
+            break
+        idx = masked.find("場合", idx + 1)
+
+    # ば-form: stem + e-row kana + ば + consequent.
+    for match in re.finditer(
+            r"([えけせてねへめれげぜでべ])ば", masked):
+        stem_at = match.start() - 1
+        if stem_at < 0 or masked[stem_at] in "、 \t　「『":
+            continue
+        if _consequent_ok(masked[match.end():]):
+            add(match.start(), match.group(), False)
+
+    # たら: past stem + ら.  Any stem kana (でたら/にたら
+    # included); lexical たら-words are masked above.
+    for match in re.finditer("たら", masked):
+        if match.start() == 0 \
+                or masked[match.start() - 1] in "、 \t　「『":
+            continue
+        if _consequent_ok(masked[match.end():]):
+            add(match.start(), "たら", True)
+
+    # だら: only after ん (読んだら); くだらない/だらだら
+    # have no ん host and never match.
+    for match in re.finditer("んだら", masked):
+        if _consequent_ok(masked[match.end():]):
+            add(match.start() + 1, "だら", True)
+
+    # ならば / なら: noun, dictionary-form, adjective and
+    # particle hosts (彼となら行く) are all conditional.
+    # ならう/ならった (習う in kana) is excluded by the
+    # う/っ consequent shape.
+    for match in re.finditer("ならば", masked):
+        if match.start() > 0 \
+                and masked[match.start() - 1] not in "、 \t　「『" \
+                and _consequent_ok(masked[match.end():]):
+            add(match.start(), "ならば", False)
+    for match in re.finditer("なら", masked):
+        after = masked[match.end():]
+        if after.startswith("ば"):
+            continue  # handled as ならば above
+        if match.start() == 0 \
+                or masked[match.start() - 1] in "、 \t　「『":
+            continue
+        if after.startswith(("う", "っ")):
+            continue
+        if _consequent_ok(after):
+            add(match.start(), "なら", False)
+
+    # Predicate + と is a conditional/habitual connective
+    # (雨が降ると家にいる, 高いと買わない, 学生だと割引が
+    # ある), held like たら.  Quotative と before a speech /
+    # thought / report verb (と言った, と発表した, と述べた,
+    # と主張した) is reported content, not a condition; the
+    # report-verb shapes are verb forms only, so a consequent
+    # noun (押すと発表が始まる) still counts.  Comitative /
+    # nominal と (とき/ところ/とは/とも) does not match.
+    for match in re.finditer(
+            r"[るうくぐすつぬぶむいだ]と"
+            r"(?!(?:言|思|聞|話|書|決め|約束|のこと|の噂|の話|"
+            r"の報告|の報道|の見方|の指摘|の声|いい|き|時|"
+            r"ころ|も|は|して|いう|言う|"
+            r"発表した|発表する|発表し|述べた|述べる|述べ|"
+            r"語った|語る|伝えた|伝える|示した|示す|"
+            r"主張した|主張する|指摘した|指摘する|"
+            r"説明した|説明する|回答した|回答する|"
+            r"答えた|答える|強調した|強調する|"
+            r"認めた|認める|考えた|考える|信じた|信じる|"
+            r"感じた|感じる|叫んだ|叫ぶ|明かした|"
+            r"明らかにした|明らかにする))", masked):
+        if masked[:match.end()].endswith("によると"):
+            continue
+        add(match.end() - 1, "と", True)
+
+    candidates.sort(key=lambda item: (item[0], -len(item[1])))
+    for idx, cue, end, exemptible in candidates:
+        if exemptible and _realised_temporal(masked, idx, end):
+            continue
+        return cue, idx
+    return None
 
 
 # What may follow a negation cue for the negation to scope
@@ -722,6 +1175,23 @@ def _internal_causal_cue(text: str) -> Optional[str]:
 def _is_fragment(text: str) -> bool:
     if len(text) <= 2:
         return True
+    # Nominal-final も with no predicate (涙するファンの姿も。):
+    # a caption fragment, not a proposition.  Verb-final
+    # 彼も来た keeps its predicate and does not end in も.
+    if re.search(r"[一-龯ぁ-んァ-ヶー]も$", text):
+        return True
+    # Headline joining two mini-headlines with ・: a nominal-
+    # final first segment (写真展がスタート) plus a second
+    # segment with its own object (裏側を伝える), no topic は.
+    # A single proposition listing nouns (東京・大阪を結ぶ
+    # 路線が開通した) has no headline-nominal segment before
+    # the ・ and stays asserted.
+    if re.search(
+            r"^[^・は]{4,}が[^・]*?"
+            r"(?:スタート|開始|開催|発表|登場|決定|完成|発売"
+            r"|公開|開幕|閉幕|誕生|復活|引退|優勝|到達|出発"
+            r"|到着)・[^・]+を[^・]+$", text):
+        return True
     has_particle = any(p in text for p in _PARTICLES)
     return not has_particle and not _PREDICATE_END.search(text)
 
@@ -940,8 +1410,8 @@ class _Analyzer:
                         polarity=held_polarity)
 
         # Simile markers: held figurative, never asserted
-        # literally.  Unmarked metaphor is undetectable by
-        # cue grammar (documented limitation).
+        # literally.  Unmarked metaphor is handled by the
+        # semantic type-mismatch check below.
         figurative = figurative_cues_in(text)
         if figurative:
             return held(UncertainClaim, cues=tuple(figurative),
@@ -992,6 +1462,29 @@ class _Analyzer:
             return held(UncertainClaim,
                         cues=tuple(embedded_negations),
                         reason="embedded_negation",
+                        polarity=held_polarity)
+
+        # Opinion / evaluative predicate (彼は幸運だった /
+        # 優れた端末だ / 主観的な意見です): held uncertain,
+        # never admitted as a fact.  Checked after negation
+        # so 彼は幸運ではない stays a negated claim, and
+        # position-restricted to the predicate zone (see
+        # opinion_cues_in) so subject-phrase evaluation with
+        # a factual main predicate stays asserted.
+        opinion = opinion_cues_in(text)
+        if opinion:
+            return held(UncertainClaim, cues=tuple(opinion),
+                        reason="opinion",
+                        polarity=held_polarity)
+
+        # Markerless copula metaphor: semantic type mismatch
+        # (時間は金だ) is held uncertain, never asserted as a
+        # literal identity.  Checked after negation so
+        # 時間は金ではない stays a negated claim.
+        metaphor = metaphor_suspect_cues_in(text)
+        if metaphor:
+            return held(UncertainClaim, cues=tuple(metaphor),
+                        reason="metaphor_suspect",
                         polarity=held_polarity)
 
         # Unparseable fragments are retained as Unknown.

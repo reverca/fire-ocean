@@ -231,6 +231,17 @@ class Tracer:
 class AgentRunResult:
     """Outcome of one traced HARU audit-agent run."""
 
+    # Abstention diagnostics for the tiered router (counts and
+    # per-claim reason tags only, never source text).
+    # ``claim_reasons`` aligns with ``claim_kinds``; asserted /
+    # reported / conditional / negated claims carry "".
+    claim_reasons: tuple[str, ...] = field(
+        default=(), kw_only=True)
+    unresolved_reference_count: int = field(
+        default=0, kw_only=True)
+    ambiguous_count: int = field(default=0, kw_only=True)
+    unknown_count: int = field(default=0, kw_only=True)
+
     scenario: str
     gate_decision: str
     gate_without_independent: str
@@ -467,6 +478,13 @@ def run_audit_agent(
             independent_decision=independent_decision,
             admitted=admitted,
             claim_kinds=kinds,
+            claim_reasons=tuple(
+                getattr(c, "reason", "") or ""
+                for c in result.claims),
+            unresolved_reference_count=len(
+                result.unresolved_references),
+            ambiguous_count=len(result.ambiguous),
+            unknown_count=len(result.unknowns),
             verdict_status=verdict_status,
             verdict_accepted=verdict_accepted,
             mode=mode,
